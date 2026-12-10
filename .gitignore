@@ -1,0 +1,13 @@
+data/
+screenshots/
+pdfs/
+*.p12
+*.pfx
+.venv/
+__pycache__/
+dist/
+build/
+*.spec
+.superpowers/
+~$*
+manual.docx

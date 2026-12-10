@@ -1,0 +1,14 @@
+[16:01, 12/10/2026] Contacto 🚶: Facturas de María Pérez (1)
+Subtotal: $908,42
+IVA: $136,26
+Total: $1.044,68
+[16:02, 12/10/2026] Contacto 🚶: A nombre de:
+Empresa Ejemplo Cia.Ltda.
+Ruc: 1790000000001 
+Teléfono: 0990000000
+Dirección: Calle Ejemplo S/N y Calle Otra 
+Correo: facturacion@ejemplo.com
+[16:02, 12/10/2026] Contacto 🚶: Ruc de tu mamá
+[16:02, 12/10/2026] Contacto 🚶: En otros pagos del sistema financiero
+[16:02, 12/10/2026] Contacto 🚶: Es servicios prestados
+[16:02, 12/10/2026] Contacto 🚶: En descripción en esa parte que poníamos ponle por favor Dpto 202 A.B.C
