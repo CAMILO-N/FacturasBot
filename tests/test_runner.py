@@ -135,3 +135,14 @@ def test_error_inesperado_no_deja_la_factura_en_emitiendo(tmp_path):
     run_batch(store, P(), s, False, lambda i: None)
     a, b = store.list_invoices()
     assert a.status == Status.ERROR and "bug inesperado" in a.error and b.status == Status.PENDIENTE
+
+
+def test_solo_emite_las_facturas_del_emisor_actual(tmp_path):
+    a, b = mk("1790000000001"), mk("1790012345001", "100.00", "115.00", "b")
+    a.emisor_ruc, b.emisor_ruc = "1700000000002", "1700000000003"
+    store, s = setup(tmp_path, [a, b])
+    s.ruc = "1700000000002"
+    p = FakePortal()
+    run_batch(store, p, s, False, lambda i: None)
+    x, y = store.list_invoices()
+    assert x.status == Status.EMITIDA and y.status == Status.PENDIENTE and p.filled == ["1790000000001"]

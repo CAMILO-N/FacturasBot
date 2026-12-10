@@ -37,3 +37,14 @@ def test_nombre_unico_si_ya_existe(tmp_path):
     assert unique_path(tmp_path, "Reporte Dpto 1.pdf") == tmp_path / "Reporte Dpto 1 (2).pdf"
     (tmp_path / "Reporte Dpto 1 (2).pdf").write_bytes(b"x")
     assert unique_path(tmp_path, "Reporte Dpto 1.pdf") == tmp_path / "Reporte Dpto 1 (3).pdf"
+
+
+def test_ruc_de_la_sesion_abierta():
+    from factbot.result import session_ruc
+    body = "1700000000001 NOMBRE DEL EMISOR Emisión - Factura Configuración Emisión Comprobantes Ayuda Factura"
+    assert session_ruc(body) == "1700000000001"
+
+
+def test_ruc_de_la_sesion_sin_ruc():
+    from factbot.result import session_ruc
+    assert session_ruc("RUC: Clave: Ingresar") is None

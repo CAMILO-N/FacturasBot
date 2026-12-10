@@ -1,0 +1,16 @@
+[16:04, 12/10/2026] Contacto 🚶: Facturas de Juan Ejemplo (1)
+Subtotal: $830
+IVA: $124,5
+Total: $954,5
+[16:05, 12/10/2026] Contacto 🚶: A nombre de:
+Empresa Ejemplo Cia.Ltda.
+Ruc: 1790000000001 
+Teléfono: 0990000000
+Dirección: Calle Ejemplo S/N y Calle Otra 
+Correo: facturacion@ejemplo.com
+[16:05, 12/10/2026] Contacto 🚶: Mi Ruc:
+Juan Ejemplo
+1700000000002
+[16:05, 12/10/2026] Contacto 🚶: En otros pagos del sistema financiero
+[16:05, 12/10/2026] Contacto 🚶: Es servicios prestados
+[16:05, 12/10/2026] Contacto 🚶: En descripción en esa parte que poníamos ponle por favor Dpto 101 A.B

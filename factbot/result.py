@@ -29,3 +29,9 @@ def unique_path(folder: Path, name: str) -> Path:
         target = folder / f"{Path(name).stem} ({n}){Path(name).suffix}"
         n += 1
     return target
+
+
+def session_ruc(body: str) -> str | None:
+    """RUC con el que está abierta la sesión: el primer número de 13 dígitos del encabezado del portal."""
+    m = re.search(r"\b(\d{13})\b", body[:400])
+    return m.group(1) if m else None

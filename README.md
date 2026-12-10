@@ -26,6 +26,31 @@ el RUC, la clave y la firma no salen de aquí.
 - **verificar**: el robot pulsó firmar pero no pudo confirmar el resultado. **Revisa en el portal del SRI antes de
   volver a emitir**, para no duplicar la factura. FactBot nunca la reintenta solo.
 
+## Varios emisores (varios RUC)
+Si el mensaje trae un bloque como
+
+```
+Mi Ruc:
+Nombre Apellido
+1700000000002
+```
+
+FactBot emite esa factura con **ese RUC**: usa su propia sesión de Chrome (`data\profiles\<RUC>`), sus propias claves y
+sus propios valores. Si el mensaje no trae "Mi Ruc", usa el RUC de Ajustes. La tabla muestra el emisor de cada factura.
+
+- **Claves de cada emisor:** se guardan en el Administrador de credenciales, una por RUC. Desde la terminal
+  (reemplaza `1700000000002` por el RUC real; no uses el texto `RUC_NUEVO`):
+  ```
+  python -c "import getpass,keyring; keyring.set_password('FactBot','1700000000002', getpass.getpass('Clave del PORTAL: '))"
+  python -c "import getpass,keyring; keyring.set_password('FactBot','firma:1700000000002', getpass.getpass('Clave de la FIRMA: '))"
+  ```
+- **Valores propios de un emisor** (cada RUC tiene su propio catálogo de productos). En `data\settings.json`:
+  ```json
+  "emisores": { "1700000000002": { "producto": "010101 SERVICIOS PRESTADOS" } }
+  ```
+  El producto se busca por su **código** (el número antes del nombre). Lo que no se indique se hereda de Ajustes.
+- **Seguridad:** tras entrar, el robot comprueba que el RUC de la sesión del portal sea el esperado; si no, se detiene.
+
 ## Si el SRI cambia el portal
 Los identificadores de los campos están al inicio de `factbot/portal.py`. Para volver a mapearlos:
 `python scripts/probe_portal.py`.

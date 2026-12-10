@@ -60,3 +60,17 @@ def test_mensaje_real_descripcion_en_otra_redaccion():
 def test_linea_ruc_de_tu_mama_no_pisa_el_ruc():
     txt = (Path(__file__).parent / "fixtures" / "lote_real_2.txt").read_text(encoding="utf-8")
     assert parse_messages(txt)[0].ruc == "1790000000001"
+
+
+def test_mi_ruc_identifica_al_emisor_y_montos_sin_decimales():
+    txt = (Path(__file__).parent / "fixtures" / "lote_otro_emisor.txt").read_text(encoding="utf-8")
+    [inv] = parse_messages(txt)
+    assert inv.emisor_ruc == "1700000000002"
+    assert inv.ruc == "1790000000001"  # el RUC del cliente no se confunde con el del emisor
+    assert inv.subtotal == Decimal("830.00") and inv.iva == Decimal("124.50") and inv.total == Decimal("954.50")
+    assert inv.descripcion == "Dpto 101 A.B" and inv.issues == []
+
+
+def test_sin_mi_ruc_el_emisor_queda_vacio():
+    txt = (Path(__file__).parent / "fixtures" / "lote_real_2.txt").read_text(encoding="utf-8")
+    assert parse_messages(txt)[0].emisor_ruc == ""

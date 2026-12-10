@@ -62,3 +62,21 @@ def test_numero_del_comprobante_persiste(tmp_path):
     i.numero = "001-100-000000079"
     s.update(i)
     assert s.list_invoices()[0].numero == "001-100-000000079"
+
+
+def test_emisor_persiste(tmp_path):
+    s = Store(tmp_path / "d.db")
+    [i] = s.add_invoices([mk(emisor_ruc="1700000000002")])
+    assert s.list_invoices()[0].emisor_ruc == "1700000000002"
+
+
+def test_base_antigua_sin_columnas_nuevas_se_migra(tmp_path):
+    import sqlite3
+    db = sqlite3.connect(tmp_path / "old.db")
+    db.executescript("""CREATE TABLE invoices (id INTEGER PRIMARY KEY AUTOINCREMENT, razon_social TEXT, ruc TEXT,
+      telefono TEXT, direccion TEXT, correo TEXT, subtotal TEXT, iva TEXT, total TEXT, descripcion TEXT,
+      status TEXT, error TEXT, pdf_path TEXT, issues TEXT);""")
+    db.commit(); db.close()
+    s = Store(tmp_path / "old.db")           # no debe fallar
+    [i] = s.add_invoices([mk(emisor_ruc="1700000000002")])
+    assert s.list_invoices()[0].emisor_ruc == "1700000000002"

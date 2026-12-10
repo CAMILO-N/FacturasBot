@@ -14,7 +14,7 @@ from factbot.money import fmt_es, parse_money
 from factbot.parser import parse_messages
 from factbot.validation import expected_total, validate
 
-PLACEHOLDER = "Pega aquí los mensajes de WhatsApp, todos juntos, tal como llegan de WhatsApp."
+PLACEHOLDER = "Pega aquí los mensajes, todos juntos, tal como llegan de WhatsApp."
 
 
 # ---------- lógica de presentación (probada en tests/test_ui_state.py) ----------
@@ -152,9 +152,9 @@ class App(tk.Tk):
         box.grid(row=3, column=0, sticky="nsew")
         box.columnconfigure(0, weight=1)
         box.rowconfigure(0, weight=1)
-        cols = (("lead", "", 12, "w"), ("cliente", "Cliente", 250, "w"), ("ruc", "RUC", 125, "w"), ("subtotal", "Subtotal", 95, "e"),
-                ("total", "Total", 95, "e"), ("gap", "", 18, "w"), ("desc", "Descripción", 160, "w"),
-                ("estado", "Estado", 330, "w"))
+        cols = (("lead", "", 12, "w"), ("cliente", "Cliente", 230, "w"), ("ruc", "RUC cliente", 115, "w"), ("subtotal", "Subtotal", 95, "e"),
+                ("total", "Total", 95, "e"), ("gap", "", 18, "w"), ("desc", "Descripción", 140, "w"),
+                ("emisor", "Emisor", 115, "w"), ("estado", "Estado", 300, "w"))
         self.tree = ttk.Treeview(box, columns=[c[0] for c in cols], show="headings", selectmode="browse")
         for key, title, width, anchor in cols:
             self.tree.heading(key, text=title, anchor=anchor)
@@ -224,7 +224,7 @@ class App(tk.Tk):
         for n, inv in enumerate(invs):
             tags = [status_info(inv)[1]] + (["stripe"] if n % 2 else [])
             c = cells(inv)
-            self.tree.insert("", "end", iid=str(inv.id), values=("",) + c[:4] + ("",) + c[4:], tags=tags)
+            self.tree.insert("", "end", iid=str(inv.id), values=("",) + c[:4] + ("",) + c[4:5] + (inv.emisor_ruc or self.settings.ruc,) + c[5:], tags=tags)
         if sel and self.tree.exists(sel[0]):
             self.tree.selection_set(sel[0])
         if invs:
@@ -252,6 +252,7 @@ class App(tk.Tk):
                 inv.correo = inv.correo or cli["correo"]
                 inv.telefono = inv.telefono or cli["telefono"]
                 inv.direccion = inv.direccion or cli["direccion"]
+            inv.emisor_ruc = inv.emisor_ruc or self.settings.ruc
             inv.issues = validate(inv, self.settings.iva_percent)
         self.store.add_invoices(invs)
         self._ph_on = False
@@ -443,17 +444,21 @@ class App(tk.Tk):
         pending = [i for i in self.store.list_invoices(Status.PENDIENTE) if not i.issues]
         if not pending:
             return
-        if not self.settings.ruc or not st.get_password(self.settings.ruc):
-            messagebox.showwarning("FactBot", "Primero guarda tu RUC y las claves en Ajustes.")
-            return
-        if not dry and not st.get_firma_password(self.settings.ruc):
-            messagebox.showwarning("FactBot", "Falta la clave de la firma electrónica en Ajustes.")
-            return
+        emisores = sorted({i.emisor_ruc or self.settings.ruc for i in pending})
+        for ruc in emisores:
+            if not ruc or not st.get_password(ruc):
+                messagebox.showwarning("FactBot", f"Falta la clave del portal para el RUC {ruc or '(sin RUC)'}. "
+                                                  "Guárdala en Ajustes.")
+                return
+            if not dry and not st.get_firma_password(ruc):
+                messagebox.showwarning("FactBot", f"Falta la clave de la firma electrónica para el RUC {ruc}.")
+                return
         if not dry:
             total = sum((_total_of(i, self.settings.iva_percent) for i in pending), Decimal("0"))
+            quien = f" con {_plural(len(emisores), 'emisor', 'emisores')} ({', '.join(emisores)})" if len(emisores) > 1 else ""
             if not messagebox.askyesno(
                     "Emitir facturas",
-                    f"Se van a emitir y firmar {_plural(len(pending), 'factura real', 'facturas reales')} en el SRI.\n\n"
+                    f"Se van a emitir y firmar {_plural(len(pending), 'factura real', 'facturas reales')} en el SRI{quien}.\n\n"
                     f"Total: {fmt_es(total)}\n\nFactBot no puede deshacerlo. ¿Continuar?", icon="warning"):
                 return
         self.stop_flag.clear()
@@ -480,17 +485,24 @@ class App(tk.Tk):
         from factbot.store import Store
 
         store = Store(self.data_dir / "factbot.db")  # conexión propia del hilo
-        portal = PlaywrightPortal(self.settings, self.data_dir)
         try:
-            portal.open()
-            portal.login()
-            run_batch(store, portal, self.settings, dry, lambda i: self.events.put(("p", i.status)),
-                      should_stop=self.stop_flag.is_set)
+            pendientes = [i for i in store.list_invoices(Status.PENDIENTE) if not i.issues]
+            # Cada emisor (RUC) tiene su propia sesión de Chrome, sus claves y sus valores (p. ej. su producto).
+            for ruc in sorted({i.emisor_ruc or self.settings.ruc for i in pendientes}):
+                if self.stop_flag.is_set():
+                    break
+                s_ruc = self.settings.for_ruc(ruc)
+                portal = PlaywrightPortal(s_ruc, self.data_dir)
+                try:
+                    portal.open()
+                    portal.login()
+                    run_batch(store, portal, s_ruc, dry, lambda i: self.events.put(("p", i.status)),
+                              should_stop=self.stop_flag.is_set)
+                finally:
+                    portal.close()
             self.events.put(("done", None))
         except Exception as e:  # noqa: BLE001
             self.events.put(("done", f"Se detuvo: {e}"))
-        finally:
-            portal.close()
 
     def _finish(self, problem: str | None) -> None:
         if self.worker:

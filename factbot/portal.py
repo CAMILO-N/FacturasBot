@@ -10,7 +10,7 @@ from playwright.sync_api import Error as PlaywrightError
 from factbot.models import Invoice
 from factbot.money import fmt_money, parse_portal_amount
 from factbot.portal_api import PortalError, PostSignError
-from factbot.result import parse_result, pdf_filename, unique_path
+from factbot.result import parse_result, pdf_filename, session_ruc, unique_path
 from factbot.settings import Settings, get_firma_password, get_password, pdf_dir
 from factbot.validation import payment_amount
 
@@ -70,7 +70,7 @@ class PlaywrightPortal:
     def open(self) -> None:
         self._pw = sync_playwright().start()
         self._ctx = self._pw.chromium.launch_persistent_context(
-            str(self.data_dir / "chrome-profile"), channel="chrome", headless=self.headless,
+            str(self.data_dir / "profiles" / (self.s.ruc or "sin-ruc")), channel="chrome", headless=self.headless,
             accept_downloads=True,
             **({"record_video_dir": str(self.record_video_dir)} if self.record_video_dir else {}),
         )
@@ -96,6 +96,9 @@ class PlaywrightPortal:
                 _id(page, LOGIN_PASS).fill(password)
                 page.get_by_role("button", name="Ingresar").click()
             page.locator(FACTURA_LINK).first.wait_for()
+            abierto = session_ruc(page.locator("body").inner_text())
+            if abierto != self.s.ruc:  # nunca facturar con otro RUC que el elegido
+                raise PortalError(f"la sesión abierta en el portal es del RUC {abierto}, no del {self.s.ruc}")
         except PortalError:
             raise
         except PlaywrightError as e:
@@ -188,9 +191,22 @@ class PlaywrightPortal:
 
             code, _, name = s.producto.partition(" ")
             buscar = _id(page, PRODUCTO_BUSCAR)
-            buscar.click()
-            buscar.press_sequentially(name[:3].lower(), delay=150)  # fill() no dispara el autocompletado
-            page.locator(f'tr.ui-autocomplete-item[data-item-label="{name}"]').filter(has_text=code).first.click()
+            solo_codigo = re.compile(rf"^\s*{re.escape(code)}\s*$")
+            fila = (page.locator(f'tr.ui-autocomplete-item[data-item-label="{name}"]')
+                        .filter(has=page.locator("td").filter(has_text=solo_codigo)).first)
+            self._settle()
+            for intento in range(3):  # si el portal recargaba mientras se tecleaba, el texto se pierde: reintentar
+                buscar.click()
+                buscar.fill("")
+                # Se busca por el código (único): por nombre el portal solo muestra 10 resultados y puede no salir.
+                buscar.press_sequentially(code, delay=150)  # fill() no dispara el autocompletado
+                try:
+                    fila.wait_for(state="visible", timeout=6000)
+                    break
+                except PlaywrightError:
+                    if intento == 2:
+                        raise
+            fila.click()
             _id(page, FILA_CANTIDAD).wait_for()
             self._fill(FILA_CANTIDAD, "1")
             self._fill(FILA_PRECIO, fmt_money(inv.subtotal))
@@ -201,8 +217,11 @@ class PlaywrightPortal:
             _id(page, PAGO_ANADIR).click()
             self._pick(PAGO_COMBO, s.forma_pago)
             self._fill(PAGO_VALOR, fmt_money(payment_amount(inv.subtotal, total, s.pago_sobre)))
-            self._fill(PAGO_PLAZO, str(s.plazo_dias))
+            self._fill_checked(PAGO_PLAZO, str(s.plazo_dias))
             self._pick(PAGO_TIPO_PLAZO, "Dias")
+            # La recarga que sigue a elegir la unidad puede vaciar el plazo: se repone si hace falta.
+            if _id(page, PAGO_PLAZO).input_value().strip() != str(s.plazo_dias):
+                self._fill_checked(PAGO_PLAZO, str(s.plazo_dias))
             _id(page, PAGO_GUARDAR).click()
             _id(page, PAGO_FILA).wait_for()
             celdas = [c.strip() for c in _id(page, PAGO_FILA).locator("xpath=ancestor::tr").locator("td").all_inner_texts()]

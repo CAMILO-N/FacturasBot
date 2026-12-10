@@ -26,5 +26,6 @@ class Invoice:
     error: str = ""
     pdf_path: str = ""
     numero: str = ""  # número de comprobante, ej. 001-100-000000079
+    emisor_ruc: str = ""  # RUC de quien emite (de "Mi Ruc:" en el mensaje); vacío = el de Ajustes
     issues: list[str] = field(default_factory=list)
     id: int | None = None

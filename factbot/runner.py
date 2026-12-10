@@ -18,6 +18,8 @@ def run_batch(store: Store, portal: Portal, s: Settings, dry_run: bool,
               on_progress: Callable[[Invoice], None], should_stop: Callable[[], bool] = lambda: False) -> None:
     """Emite las facturas pendientes en orden. Nunca reintenta tras pulsar firmar."""
     for inv in store.list_invoices(Status.PENDIENTE):
+        if inv.emisor_ruc and inv.emisor_ruc != s.ruc:  # es de otro emisor: se emite en su propia sesión
+            continue
         if should_stop():
             return
         issues = validate(inv, s.iva_percent)

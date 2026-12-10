@@ -1,5 +1,5 @@
 import json
-from dataclasses import dataclass, asdict, fields
+from dataclasses import dataclass, asdict, field, fields, replace
 from pathlib import Path
 
 import keyring
@@ -20,7 +20,18 @@ class Settings:
     pago_sobre: str = "subtotal"
     campo_adicional_nombre: str = "detalle"
     carpeta_pdf: str = ""  # vacío = la carpeta Descargas de Windows
+    # Valores propios de cada emisor, por RUC (p. ej. su producto del catálogo): {"RUC": {"producto": "..."}}
+    emisores: dict = field(default_factory=dict)
     portal_url: str = "https://facturadorsri.sri.gob.ec/portal-facturadorsri-internet/pages/inicio.html"
+
+
+def _for_ruc(self: Settings, ruc: str) -> Settings:
+    """Copia de los ajustes para emitir con otro RUC, con los valores propios de ese emisor."""
+    return replace(self, ruc=ruc, **{k: v for k, v in self.emisores.get(ruc, {}).items()
+                                     if k in {f.name for f in fields(Settings)} - {"ruc", "emisores"}})
+
+
+Settings.for_ruc = _for_ruc  # type: ignore[attr-defined]
 
 
 def load(path: Path) -> Settings:

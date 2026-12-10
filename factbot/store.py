@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS invoices (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   razon_social TEXT, ruc TEXT, telefono TEXT, direccion TEXT, correo TEXT,
   subtotal TEXT, iva TEXT, total TEXT, descripcion TEXT,
-  status TEXT, error TEXT, pdf_path TEXT, issues TEXT, numero TEXT DEFAULT ''
+  status TEXT, error TEXT, pdf_path TEXT, issues TEXT, numero TEXT DEFAULT '', emisor_ruc TEXT DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS clients (
   ruc TEXT PRIMARY KEY, razon_social TEXT, telefono TEXT, direccion TEXT, correo TEXT
@@ -38,9 +38,10 @@ class Store:
         self.db.row_factory = sqlite3.Row
         self.db.executescript(_SCHEMA)
         cols = {r["name"] for r in self.db.execute("PRAGMA table_info(invoices)")}
-        if "numero" not in cols:  # bases creadas antes de guardar el número
-            self.db.execute("ALTER TABLE invoices ADD COLUMN numero TEXT DEFAULT ''")
-            self.db.commit()
+        for col in ("numero", "emisor_ruc"):  # bases creadas antes de estas columnas
+            if col not in cols:
+                self.db.execute(f"ALTER TABLE invoices ADD COLUMN {col} TEXT DEFAULT ''")
+        self.db.commit()
 
     def _row_to_inv(self, r: sqlite3.Row) -> Invoice:
         return Invoice(
@@ -48,16 +49,16 @@ class Store:
             direccion=r["direccion"], correo=r["correo"], subtotal=_d(r["subtotal"]) or Decimal("0"),
             iva=_d(r["iva"]), total=_d(r["total"]), descripcion=r["descripcion"],
             status=Status(r["status"]), error=r["error"] or "", pdf_path=r["pdf_path"] or "",
-            issues=json.loads(r["issues"] or "[]"), numero=r["numero"] or "",
+            issues=json.loads(r["issues"] or "[]"), numero=r["numero"] or "", emisor_ruc=r["emisor_ruc"] or "",
         )
 
     def add_invoices(self, invs: list[Invoice]) -> list[Invoice]:
         for i in invs:
             cur = self.db.execute(
                 "INSERT INTO invoices (razon_social,ruc,telefono,direccion,correo,subtotal,iva,total,"
-                "descripcion,status,error,pdf_path,issues,numero) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "descripcion,status,error,pdf_path,issues,numero,emisor_ruc) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (i.razon_social, i.ruc, i.telefono, i.direccion, i.correo, _s(i.subtotal), _s(i.iva),
-                 _s(i.total), i.descripcion, i.status.value, i.error, i.pdf_path, json.dumps(i.issues), i.numero),
+                 _s(i.total), i.descripcion, i.status.value, i.error, i.pdf_path, json.dumps(i.issues), i.numero, i.emisor_ruc),
             )
             i.id = cur.lastrowid
         self.db.commit()
@@ -75,9 +76,9 @@ class Store:
     def update(self, i: Invoice) -> None:
         self.db.execute(
             "UPDATE invoices SET razon_social=?,ruc=?,telefono=?,direccion=?,correo=?,subtotal=?,iva=?,"
-            "total=?,descripcion=?,status=?,error=?,pdf_path=?,issues=?,numero=? WHERE id=?",
+            "total=?,descripcion=?,status=?,error=?,pdf_path=?,issues=?,numero=?,emisor_ruc=? WHERE id=?",
             (i.razon_social, i.ruc, i.telefono, i.direccion, i.correo, _s(i.subtotal), _s(i.iva),
-             _s(i.total), i.descripcion, i.status.value, i.error, i.pdf_path, json.dumps(i.issues), i.numero, i.id),
+             _s(i.total), i.descripcion, i.status.value, i.error, i.pdf_path, json.dumps(i.issues), i.numero, i.emisor_ruc, i.id),
         )
         self.db.commit()
 

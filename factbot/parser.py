@@ -13,6 +13,8 @@ _FIELD = re.compile(
 )
 _DESC_COLON = re.compile(r"^descripci[oó]n\s*:\s*(.+)$", re.I)
 _POR_FAVOR = re.compile(r"por\s+favor\s+(.+)$", re.I)
+_MI_RUC = re.compile(r"^mi\s+ruc\b", re.I)
+_RUC13 = re.compile(r"\b(\d{13})\b")
 
 
 def _clean_lines(text: str) -> list[str]:
@@ -67,6 +69,15 @@ def _parse_block(lines: list[str]) -> Invoice:
         m = _DESC_COLON.match(line)
         if m:
             inv.descripcion = m.group(1).strip()
+
+    for i, line in enumerate(lines):  # "Mi Ruc:" + nombre + número de 13 dígitos (en esa o las siguientes líneas)
+        if _MI_RUC.match(line):
+            for cand in lines[i:i + 4]:
+                m = _RUC13.search(cand)
+                if m:
+                    inv.emisor_ruc = m.group(1)
+                    break
+            break
 
     inv.ruc = fields.get("ruc", "")
     inv.telefono = fields.get("telefono", "")

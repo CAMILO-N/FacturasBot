@@ -68,3 +68,19 @@ def test_clave_firma_separada_de_la_del_portal():
 
 def test_pago_por_defecto_es_sobre_el_subtotal(tmp_path):
     assert st.load(tmp_path / "s.json").pago_sobre == "subtotal"
+
+
+def test_for_ruc_aplica_los_valores_propios_del_emisor(tmp_path):
+    s = st.Settings(ruc="1790000000001", producto="0002 SERVICIOS PRESTADOS",
+                    emisores={"1700000000002": {"producto": "010101 SERVICIOS PRESTADOS"}})
+    otro = s.for_ruc("1700000000002")
+    assert otro.ruc == "1700000000002" and otro.producto == "010101 SERVICIOS PRESTADOS"
+    assert otro.establecimiento == s.establecimiento          # lo que no se sobrescribe se hereda
+    assert s.for_ruc("1790000000001").producto == "0002 SERVICIOS PRESTADOS"
+    assert s.ruc == "1790000000001" and s.producto == "0002 SERVICIOS PRESTADOS"   # el original no cambia
+
+
+def test_emisores_sobreviven_a_guardar_y_cargar(tmp_path):
+    p = tmp_path / "s.json"
+    st.save(st.Settings(emisores={"1700000000002": {"producto": "010101 SERVICIOS PRESTADOS"}}), p)
+    assert st.load(p).emisores["1700000000002"]["producto"] == "010101 SERVICIOS PRESTADOS"
