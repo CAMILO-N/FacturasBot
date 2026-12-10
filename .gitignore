@@ -11,3 +11,4 @@ build/
 .superpowers/
 ~$*
 manual.docx
+factbot.egg-info/
