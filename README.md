@@ -9,14 +9,15 @@ el RUC, la clave y la firma no salen de aquí.
 - Para generarlo o abrirlo sin el .exe: **Python 3.12 o superior** (marca "Add to PATH" al instalarlo).
 
 ## Instalar y abrir
-- **`build.bat`** (doble clic): crea el entorno `.venv`, instala las dependencias y genera
-  `dist\FactBot\FactBot.exe` con PyInstaller. Al terminar, quita la marca de "descargado de Internet"
-  y abre FactBot. Para llevarlo a otra PC, copia la carpeta `dist\FactBot` completa.
-- **`Abrir FactBot.bat`** (doble clic): abre FactBot con el Python del entorno, sin el .exe. Requiere haber
-  ejecutado `build.bat` una vez.
+**`FactBot.bat`** (doble clic) es lo único que hay que usar:
+- **La primera vez** crea el entorno `.venv`, instala las dependencias, genera `dist\FactBot\FactBot.exe` con
+  PyInstaller, quita la marca de "descargado de Internet" y abre FactBot. Tarda unos minutos.
+- **Las siguientes veces** solo abre FactBot.
+- **Para reinstalar** (por ejemplo, después de actualizar el código), en una terminal: `FactBot.bat actualizar`.
 
-Si Windows bloquea el .exe con *"Una directiva de Control de aplicaciones bloqueó este archivo"*, es Smart App
-Control: bloquea programas sin firma digital, como los que genera PyInstaller. En esa PC usa `Abrir FactBot.bat`.
+FactBot se abre con el Python del entorno, así que funciona aunque Windows bloquee el .exe con *"Una directiva de
+Control de aplicaciones bloqueó este archivo"* (Smart App Control bloquea programas sin firma digital, como los que
+genera PyInstaller). El .exe sirve para llevarlo a otra PC sin Python: copia la carpeta `dist\FactBot` completa.
 
 ## Primera vez
 1. Abre FactBot → **Ajustes**: escribe el RUC, la **clave del portal** y la **clave de la firma electrónica**
@@ -67,4 +68,4 @@ Los identificadores de los campos están al inicio de `factbot/portal.py`. Para 
 `python scripts/probe_portal.py`.
 
 ## Desarrollo
-`pip install -e .[dev]`, `python -m pytest`, `python main.py`, y `build.bat` (o `.\build.ps1`) para el .exe.
+`pip install -e .[dev]`, `python -m pytest`, `python main.py`, y `FactBot.bat actualizar` (o `.\build.ps1`) para el .exe.
