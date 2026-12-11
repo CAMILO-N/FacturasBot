@@ -20,7 +20,7 @@ def test_correo_invalido():
 
 
 def test_ruc_largo_incorrecto():
-    assert "ruc/cédula inválido" in validate(inv(ruc="12345"))
+    assert "RUC o cédula del cliente inválido" in validate(inv(ruc="12345"))
 
 
 def test_cedula_10_ok():
@@ -28,7 +28,7 @@ def test_cedula_10_ok():
 
 
 def test_total_no_coincide():
-    assert "total del mensaje no coincide" in validate(inv(total=Decimal("1000.00")))
+    assert "el total no coincide con subtotal + IVA" in validate(inv(total=Decimal("1000.00")))
 
 
 def test_subtotal_cero():

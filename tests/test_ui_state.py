@@ -50,7 +50,7 @@ def test_cells_sin_descripcion_ni_total():
 
 
 def test_summary_vacio():
-    assert summary([], 15) == "Sin facturas todavía"
+    assert summary([], 15) == "Sin facturas"
 
 
 def test_summary_cuenta_y_suma_las_listas():

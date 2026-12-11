@@ -17,7 +17,7 @@ def validate(inv: Invoice, iva_percent: int = 15) -> list[str]:
     if not inv.razon_social.strip():
         issues.append("falta razón social")
     if not re.fullmatch(r"\d{10}|\d{13}", inv.ruc.strip()):
-        issues.append("ruc/cédula inválido")
+        issues.append("RUC o cédula del cliente inválido")
     if inv.emisor_ruc and not re.fullmatch(r"\d{13}", inv.emisor_ruc.strip()):
         issues.append("RUC del emisor inválido")
     if not inv.correo.strip():
@@ -27,7 +27,7 @@ def validate(inv: Invoice, iva_percent: int = 15) -> list[str]:
     if inv.subtotal <= 0:
         issues.append("subtotal inválido")
     elif inv.total is not None and inv.total != expected_total(inv.subtotal, iva_percent):
-        issues.append("total del mensaje no coincide")
+        issues.append("el total no coincide con subtotal + IVA")
     if not inv.descripcion.strip():
         issues.append("falta descripción")
     return issues

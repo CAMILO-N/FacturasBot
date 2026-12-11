@@ -15,7 +15,7 @@ from factbot.money import fmt_es, parse_money
 from factbot.parser import parse_messages
 from factbot.validation import expected_total, validate
 
-PLACEHOLDER = "Pega aquí los mensajes, todos juntos, tal como llegan de WhatsApp."
+PLACEHOLDER = "Pegue aquí los mensajes. Cada factura debe incluir la línea “A nombre de:”."
 
 
 # ---------- lógica de presentación (probada en tests/test_ui_state.py) ----------
@@ -56,7 +56,7 @@ def _plural(n: int, one: str, many: str) -> str:
 
 def summary(invs: list[Invoice], iva_percent: int) -> str:
     if not invs:
-        return "Sin facturas todavía"
+        return "Sin facturas"
     ready = [i for i in invs if _ready(i)]
     todo = [i for i in invs if i.status == Status.PENDIENTE and i.issues]
     done = [i for i in invs if i.status == Status.EMITIDA]
@@ -119,7 +119,7 @@ class App(tk.Tk):
         head.grid(row=0, column=0, sticky="ew")
         head.columnconfigure(0, weight=1)
         ttk.Label(head, text="FactBot", style="H1.TLabel").grid(row=0, column=0, sticky="w")
-        ttk.Label(head, text="Facturas del SRI a partir de tus mensajes", style="Muted.TLabel").grid(
+        ttk.Label(head, text="Emisión de facturas electrónicas en el portal del SRI", style="Muted.TLabel").grid(
             row=1, column=0, sticky="w")
         ttk.Button(head, text="Ajustes", style="Ghost.TButton", command=self.open_settings).grid(
             row=0, column=1, rowspan=2, sticky="e")
@@ -148,7 +148,7 @@ class App(tk.Tk):
         bar.grid(row=2, column=0, sticky="ew", pady=(20, 8))
         bar.columnconfigure(0, weight=1)
         ttk.Label(bar, text="Facturas", style="H2.TLabel").grid(row=0, column=0, sticky="w")
-        ttk.Label(bar, text="Doble clic: corregir la factura, o abrir el PDF si ya está emitida", style="Muted.TLabel").grid(
+        ttk.Label(bar, text="Doble clic: editar factura pendiente o abrir PDF de factura emitida", style="Muted.TLabel").grid(
             row=0, column=1, sticky="e", padx=(0, 12))
         self.btn_clear = ttk.Button(bar, text="Quitar emitidas", style="Ghost.TButton", command=self.clear_done)
         self.btn_clear.grid(row=0, column=2, sticky="e")
@@ -175,8 +175,8 @@ class App(tk.Tk):
         self.tree.bind("<Return>", lambda e: self.edit_selected())
 
         self.empty = ttk.Frame(box, style="Panel.TFrame")
-        ttk.Label(self.empty, text="Todavía no hay facturas", style="EmptyTitle.TLabel").pack()
-        ttk.Label(self.empty, text="Pega los mensajes arriba y pulsa “Leer mensajes”.", style="Empty.TLabel").pack(
+        ttk.Label(self.empty, text="Sin facturas", style="EmptyTitle.TLabel").pack()
+        ttk.Label(self.empty, text="Pegue los mensajes en el cuadro superior y presione “Leer mensajes”.", style="Empty.TLabel").pack(
             pady=(4, 0))
 
         # Barra de acción
@@ -248,8 +248,8 @@ class App(tk.Tk):
     def read_messages(self) -> None:
         invs = parse_messages(self._text_value())
         if not invs:
-            messagebox.showinfo("FactBot", "No encontré facturas en ese texto.\n"
-                                           "Cada factura debe tener la línea “A nombre de:”.")
+            messagebox.showinfo("FactBot", "No se encontraron facturas en el texto.\n"
+                                           "Cada factura debe incluir la línea “A nombre de:”.")
             return
         for inv in invs:
             cli = self.store.find_client(inv.ruc)
@@ -304,7 +304,7 @@ class App(tk.Tk):
             if inv.pdf_path and Path(inv.pdf_path).exists():
                 os.startfile(inv.pdf_path)
             else:
-                messagebox.showinfo("FactBot", "No encuentro el PDF de esta factura. Descárgalo con “Ver RIDE” en el portal.")
+                messagebox.showinfo("FactBot", "No se encontró el PDF de esta factura. Puede descargarlo en el portal del SRI con “Ver RIDE”.")
             return
         win = self._dialog("Corregir factura", 600)
         body = ttk.Frame(win, padding=24)
@@ -404,11 +404,11 @@ class App(tk.Tk):
 
         ruc_antes = s.ruc
         pw, fw = tk.StringVar(), tk.StringVar()
-        r = section(0, "Emisor y claves", "Las claves quedan guardadas solo en esta computadora, en el "
-                                          "Administrador de credenciales de Windows. Déjalas vacías para no cambiarlas.")
+        r = section(0, "Emisor y claves", "Las claves se guardan en el Administrador de credenciales de Windows de este "
+                                          "equipo. Deje los campos vacíos para conservar las claves actuales.")
         r = grid_of(r, [(setting_var("ruc"), "RUC del emisor", "", 1), (pw, "Clave del portal del SRI", "•", 1),
                         (fw, "Clave de la firma electrónica", "•", 1)])
-        r = section(r, "Valores que no cambian", "Se usan en todas las facturas.")
+        r = section(r, "Valores fijos", "Se aplican a todas las facturas.")
         r = grid_of(r, [(setting_var("establecimiento"), "Establecimiento", "", 1),
                         (setting_var("punto_emision"), "Punto de emisión", "", 1),
                         (setting_var("iva_percent"), "IVA (%)", "", 1),
@@ -427,7 +427,7 @@ class App(tk.Tk):
                 messagebox.showerror("FactBot", "El IVA y el plazo deben ser números.", parent=win)
                 return
             if not re.fullmatch(r"\d{13}", s.ruc):
-                messagebox.showerror("FactBot", "El RUC del emisor debe tener 13 dígitos (la cédula + 001).",
+                messagebox.showerror("FactBot", "El RUC del emisor debe tener 13 dígitos (cédula + 001).",
                                      parent=win)
                 s.ruc = ruc_antes
                 return
@@ -463,8 +463,8 @@ class App(tk.Tk):
         emisores = sorted({i.emisor_ruc or self.settings.ruc for i in pending})
         for ruc in emisores:
             if not ruc or not st.get_password(ruc):
-                messagebox.showwarning("FactBot", f"Falta la clave del portal para el RUC {ruc or '(sin RUC)'}. "
-                                                  "Guárdala en Ajustes.")
+                messagebox.showwarning("FactBot", f"Falta la clave del portal del SRI para el RUC {ruc or '(sin RUC)'}. "
+                                                  "Regístrela en Ajustes.")
                 return
             if not dry and not st.get_firma_password(ruc):
                 messagebox.showwarning("FactBot", f"Falta la clave de la firma electrónica para el RUC {ruc}.")
@@ -474,8 +474,8 @@ class App(tk.Tk):
             quien = f" con {_plural(len(emisores), 'emisor', 'emisores')} ({', '.join(emisores)})" if len(emisores) > 1 else ""
             if not messagebox.askyesno(
                     "Emitir facturas",
-                    f"Se van a emitir y firmar {_plural(len(pending), 'factura real', 'facturas reales')} en el SRI{quien}.\n\n"
-                    f"Total: {fmt_es(total)}\n\nFactBot no puede deshacerlo. ¿Continuar?", icon="warning"):
+                    f"Se emitirán y firmarán {_plural(len(pending), 'factura', 'facturas')} en el SRI{quien}.\n\n"
+                    f"Total: {fmt_es(total)}\n\nEsta operación no se puede deshacer. ¿Desea continuar?", icon="warning"):
                 return
         self.stop_flag.clear()
         self.run_total, self.run_done, self.run_dry = len(pending), 0, dry
@@ -493,7 +493,7 @@ class App(tk.Tk):
 
     def _progress_text(self) -> None:
         what = "Probando sin firmar" if self.run_dry else "Emitiendo"
-        self.prog_lbl.set(f"{what} {min(self.run_done + 1, self.run_total)} de {self.run_total}. No cierres Chrome.")
+        self.prog_lbl.set(f"{what} {min(self.run_done + 1, self.run_total)} de {self.run_total}. No cierre Chrome hasta que termine.")
 
     def _work(self, dry: bool) -> None:
         from factbot.portal import PlaywrightPortal
@@ -518,7 +518,7 @@ class App(tk.Tk):
                     portal.close()
             self.events.put(("done", None))
         except Exception as e:  # noqa: BLE001
-            self.events.put(("done", f"Se detuvo: {e}"))
+            self.events.put(("done", f"Proceso detenido: {e}"))
 
     def _finish(self, problem: str | None) -> None:
         if self.worker:
@@ -529,7 +529,7 @@ class App(tk.Tk):
         if problem:
             messagebox.showwarning("FactBot", problem)
         elif self.run_dry:
-            messagebox.showinfo("FactBot", "Prueba terminada. No se firmó ni se emitió nada.")
+            messagebox.showinfo("FactBot", "Prueba finalizada. No se firmó ni emitió ninguna factura.")
 
     def _poll(self) -> None:
         try:
