@@ -24,11 +24,14 @@ echo [3/3] Empaquetando FactBot.exe...
 ".venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean --noconsole --name FactBot ^
   --collect-all playwright --hidden-import keyring.backends.Windows main.py || goto :error
 
+rem Quita la marca "descargado de Internet" de los archivos (si la carpeta vino en un zip o por correo),
+rem para que Windows no bloquee el .exe ni sus archivos.
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem -Recurse -File '.' | Unblock-File" >nul 2>&1
+
 echo.
 echo Listo: dist\FactBot\FactBot.exe
-echo Copia la carpeta dist\FactBot completa a la otra PC.
-explorer "dist\FactBot"
-pause
+echo Abriendo FactBot...
+call "Abrir FactBot.bat"
 exit /b 0
 
 :error

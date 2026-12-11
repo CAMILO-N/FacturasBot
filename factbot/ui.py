@@ -1,5 +1,6 @@
 """Ventana de FactBot (Tkinter). La lógica de presentación vive en funciones puras (status_info, cells, summary)."""
 import os
+import re
 import queue
 import threading
 import tkinter as tk
@@ -94,6 +95,10 @@ class App(tk.Tk):
         self.settings_path = self.data_dir / "settings.json"
         self.settings = st.load(self.settings_path)
         self.store = Store(self.data_dir / "factbot.db")
+        for inv in self.store.list_invoices(Status.PENDIENTE):  # RUC de emisor mal escrito en versiones anteriores
+            if inv.emisor_ruc and not re.fullmatch(r"\d{13}", inv.emisor_ruc):
+                inv.emisor_ruc = ""
+                self.store.update(inv)
         self.events: queue.Queue = queue.Queue()
         self.stop_flag = threading.Event()
         self.worker: threading.Thread | None = None
@@ -252,7 +257,6 @@ class App(tk.Tk):
                 inv.correo = inv.correo or cli["correo"]
                 inv.telefono = inv.telefono or cli["telefono"]
                 inv.direccion = inv.direccion or cli["direccion"]
-            inv.emisor_ruc = inv.emisor_ruc or self.settings.ruc
             inv.issues = validate(inv, self.settings.iva_percent)
         self.store.add_invoices(invs)
         self._ph_on = False
@@ -398,6 +402,7 @@ class App(tk.Tk):
             vars_[key] = tk.StringVar(value=str(getattr(s, key)))
             return vars_[key]
 
+        ruc_antes = s.ruc
         pw, fw = tk.StringVar(), tk.StringVar()
         r = section(0, "Emisor y claves", "Las claves quedan guardadas solo en esta computadora, en el "
                                           "Administrador de credenciales de Windows. Déjalas vacías para no cambiarlas.")
@@ -421,7 +426,18 @@ class App(tk.Tk):
             except ValueError:
                 messagebox.showerror("FactBot", "El IVA y el plazo deben ser números.", parent=win)
                 return
+            if not re.fullmatch(r"\d{13}", s.ruc):
+                messagebox.showerror("FactBot", "El RUC del emisor debe tener 13 dígitos (la cédula + 001).",
+                                     parent=win)
+                s.ruc = ruc_antes
+                return
             st.save(s, self.settings_path)
+            if s.ruc != ruc_antes:  # las facturas pendientes del RUC anterior pasan a seguir al de Ajustes
+                for inv in self.store.list_invoices(Status.PENDIENTE):
+                    if inv.emisor_ruc == ruc_antes or not re.fullmatch(r"\d{13}", inv.emisor_ruc or "0" * 13):
+                        inv.emisor_ruc = ""
+                        inv.issues = validate(inv, s.iva_percent)
+                        self.store.update(inv)
             if pw.get():
                 st.set_password(s.ruc, pw.get())
             if fw.get():

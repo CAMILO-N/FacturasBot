@@ -18,6 +18,8 @@ def validate(inv: Invoice, iva_percent: int = 15) -> list[str]:
         issues.append("falta razón social")
     if not re.fullmatch(r"\d{10}|\d{13}", inv.ruc.strip()):
         issues.append("ruc/cédula inválido")
+    if inv.emisor_ruc and not re.fullmatch(r"\d{13}", inv.emisor_ruc.strip()):
+        issues.append("RUC del emisor inválido")
     if not inv.correo.strip():
         issues.append("falta correo")
     elif not _EMAIL.match(inv.correo.strip()):

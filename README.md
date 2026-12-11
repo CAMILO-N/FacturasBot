@@ -10,7 +10,8 @@ el RUC, la clave y la firma no salen de aquí.
 
 ## Instalar y abrir
 - **`build.bat`** (doble clic): crea el entorno `.venv`, instala las dependencias y genera
-  `dist\FactBot\FactBot.exe` con PyInstaller. Para llevarlo a otra PC, copia la carpeta `dist\FactBot` completa.
+  `dist\FactBot\FactBot.exe` con PyInstaller. Al terminar, quita la marca de "descargado de Internet"
+  y abre FactBot. Para llevarlo a otra PC, copia la carpeta `dist\FactBot` completa.
 - **`Abrir FactBot.bat`** (doble clic): abre FactBot con el Python del entorno, sin el .exe. Requiere haber
   ejecutado `build.bat` una vez.
 
