@@ -1,7 +1,7 @@
 # FactBot
 
-Emite en el Facturador del SRI las facturas que te llegan por WhatsApp. Todo funciona en esta PC:
-el RUC, la clave y la firma no salen de aquí.
+Emite facturas electrónicas en el Facturador del SRI a partir de mensajes de texto con los datos de cada factura.
+Todo funciona en esta PC: el RUC, la clave y la firma no salen de aquí.
 
 ## Requisitos
 - Windows con **Google Chrome** instalado.
@@ -25,7 +25,7 @@ genera PyInstaller). El .exe sirve para llevarlo a otra PC sin Python: copia la 
 2. Revisa los valores fijos (establecimiento 001, punto de emisión 100, producto, IVA 15 %, forma de pago, plazo 30 días).
 
 ## Cada vez
-1. Pega todos los mensajes de WhatsApp en la caja de arriba → **Leer mensajes**.
+1. Pega los mensajes en el cuadro superior → **Leer mensajes**. Cada factura debe incluir la línea `A nombre de:`.
 2. Revisa la lista. ✔ = lista. ⚠ = falta algo (por ejemplo el correo): doble clic para completarlo.
 3. La primera vez usa **Probar sin firmar**: llena la factura en Chrome y se detiene, para que revises.
 4. **Emitir todas**: confirma y el robot emite una por una. No cierres Chrome mientras trabaja.
